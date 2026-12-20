@@ -36,6 +36,25 @@ jobs:
           sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
+      - name: Mettre l'icône du jeu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          cd app/android/app/src/main/res
+          rm -rf mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}; h=$((s/2))
+            mkdir -p mipmap-$n
+            convert "$GITHUB_WORKSPACE/icon-512.png" -resize ${s}x${s} mipmap-$n/ic_launcher.png
+            convert mipmap-$n/ic_launcher.png \( -size ${s}x${s} xc:none -fill white -draw "circle $h,$h $h,0" \) -compose DstIn -composite mipmap-$n/ic_launcher_round.png
+            rm -f mipmap-$n/ic_launcher_foreground.png
+          done
+
+      - name: Toujours la même signature (pour pouvoir mettre à jour l'APK)
+        run: |
+          mkdir -p ~/.android
+          echo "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" | base64 -d > ~/.android/debug.keystore
+
       - name: Construire l'APK
         run: |
           cd app/android
