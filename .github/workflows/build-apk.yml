@@ -1,0 +1,52 @@
+# Petit Chat Ninja : fabrique l'APK automatiquement à chaque mise à jour du jeu
+name: Construire l'APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Préparer le projet Android
+        run: |
+          mkdir -p app/www
+          cp index.html manifest.webmanifest sw.js *.png app/www/
+          cd app
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Petit Chat Ninja" com.petitchatninja.jeu --web-dir www
+          npx cap add android
+          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+
+      - name: Construire l'APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../petit-chat-ninja.apk
+
+      - name: Publier l'APK (lien de téléchargement)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: Petit Chat Ninja (APK)
+          files: petit-chat-ninja.apk
+          make_latest: true
